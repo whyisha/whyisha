@@ -5,9 +5,9 @@
   <img src="assets/banner-light.svg" width="100%" alt="isha, written in vertical lines that get heavier where they pass through the letters. The dot of the i is orange.">
 </picture>
 
-### I write backends and bots in Python, build web apps and OpenCart stores, and set up the Linux servers they run on.
+### I write backends and bots in Python and run the servers behind them.
 
-Most days that means APIs, databases, deployment and scripts for the work nobody should be doing by hand.
+I also build web apps and OpenCart stores, and automate the work nobody should be doing by hand.
 
 <picture>
   <source media="(prefers-color-scheme: dark) and (max-width: 560px), (prefers-color-scheme: dark) and (min-width: 768px) and (max-width: 1011px)" srcset="assets/areas-dark-narrow.svg">

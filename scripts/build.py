@@ -107,13 +107,16 @@ def banner(theme, narrow):
         ".g{transform-origin:0 0;animation:g 14s cubic-bezier(.2,.7,.2,1) infinite}"
         ".d{animation:d 14s ease-out infinite}"
         f"@keyframes p{{0%,30%{{transform:none}}72%,100%{{transform:translateX(-{hops * PITCH}px)}}}}"
-        "@keyframes g{0%{transform:scaleY(0)}12%,72%{transform:none;opacity:1}72.1%,100%{opacity:0}}"
+        + ("@keyframes g{0%,30%{opacity:0}30.1%,72%{opacity:1}72.1%,100%{opacity:0}}" if narrow else
+           "@keyframes g{0%{transform:scaleY(0)}12%,72%{transform:none;opacity:1}72.1%,100%{opacity:0}}") +
         "@keyframes d{0%,71%{opacity:1}72%{opacity:.25}82%,100%{opacity:1}}"
         "@media(prefers-reduced-motion:reduce){.p,.g,.d{animation:none}}"
     )
+    # No room for the signal to rest on a narrow banner, so it only shows while moving.
+    hidden = ' opacity="0"' if narrow else ""
     x = pad + rest * PITCH + 2.5
     body = (f'<path d="{rules}" stroke="{c["rule"]}"/><path d="{echo}" fill="{c["rule"]}"/>'
-            f'<g class="p"><path class="g" d="M{x} 0h2V{h}h-2Z" fill="{c["accent"]}"/></g>'
+            f'<g class="p"><path class="g"{hidden} d="M{x} 0h2V{h}h-2Z" fill="{c["accent"]}"/></g>'
             f'<path d="{ink}" fill="{c["ink"]}"/>'
             f'<path class="d" d="{tit}" fill="{c["accent"]}"/>')
     return svg(w, h, body, css, (w // 2, h // 2) if narrow else None)
@@ -186,7 +189,7 @@ def areas(theme, narrow):
             o.append(glyph(make, 0, y + 18, 1, c))
             o.append(f'<text class="t" x="98" y="{y + 58}">{title}</text>')
             o.append(f'<text x="462" y="{y + 57}">{" ".join(stack)}</text>')
-    return svg(w, row * len(AREAS), "".join(o), css)
+    return svg(w, row * len(AREAS) - 14, "".join(o), css)
 
 
 def main():
