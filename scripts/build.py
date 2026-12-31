@@ -102,14 +102,18 @@ def banner(theme, narrow):
     rest = cols - 2 if narrow else cols - 9
     goal = left + 3
     hops = rest - goal
+    # Plays once on load and settles within five seconds: an image has no pause button.
+    line_css = ("0%,24%{opacity:0}24.1%,76%{opacity:1}76.1%,100%{opacity:0}" if narrow else
+                "0%{transform:scaleY(0)}14%,76%{transform:none;opacity:1}76.1%{opacity:0}"
+                "76.2%{opacity:1;transform:scaleY(0)}100%{transform:none}")
     css = (
-        f".p{{animation:p 14s steps({hops}) infinite}}"
-        ".g{transform-origin:0 0;animation:g 14s cubic-bezier(.2,.7,.2,1) infinite}"
-        ".d{animation:d 14s ease-out infinite}"
-        f"@keyframes p{{0%,30%{{transform:none}}72%,100%{{transform:translateX(-{hops * PITCH}px)}}}}"
-        + ("@keyframes g{0%,30%{opacity:0}30.1%,72%{opacity:1}72.1%,100%{opacity:0}}" if narrow else
-           "@keyframes g{0%{transform:scaleY(0)}12%,72%{transform:none;opacity:1}72.1%,100%{opacity:0}}") +
-        "@keyframes d{0%,71%{opacity:1}72%{opacity:.25}82%,100%{opacity:1}}"
+        f".p{{animation:p 4.8s steps({hops}) both}}"
+        ".g{transform-origin:0 0;animation:g 4.8s cubic-bezier(.2,.7,.2,1) both}"
+        ".d{animation:d 4.8s ease-out both}"
+        f"@keyframes p{{0%,24%{{transform:none}}76%{{transform:translateX(-{hops * PITCH}px)}}"
+        "76.1%,100%{transform:none}}"
+        f"@keyframes g{{{line_css}}}"
+        "@keyframes d{0%,75%{opacity:1}76%{opacity:.25}92%,100%{opacity:1}}"
         "@media(prefers-reduced-motion:reduce){.p,.g,.d{animation:none}}"
     )
     # No room for the signal to rest on a narrow banner, so it only shows while moving.
@@ -127,29 +131,28 @@ def banner(theme, narrow):
 def g_api():
     right = union(box(0, 12, 40, 22), poly((36, 0), (60, 17), (36, 34)))
     left = union(box(24, 42, 64, 52), poly((28, 30), (28, 64), (4, 47)))
-    return right, left
+    return union(right, left)
 
 
 def g_bot():
     b = union(box(0, 6, 64, 48, 11), poly((12, 44), (32, 44), (12, 64)))
-    return cut(b, disc(20, 27, 6), disc(44, 27, 6)), disc(44, 27, 4.5)
+    return cut(b, disc(20, 27, 6), disc(44, 27, 6))
 
 
 def g_data():
     body = union(box(4, 12, 60, 52), ellipse(32, 52, 28, 10))
     top = ellipse(32, 12, 28, 9)
     band = lambda y: cut(ellipse(32, y + 4, 33, 11), ellipse(32, y, 33, 11))
-    return cut(body, ellipse(32, 12, 32, 13), band(27), band(42)), top
+    return union(cut(body, ellipse(32, 12, 32, 13), band(27), band(42)), top)
 
 
 def g_web():
-    return cut(box(0, 6, 64, 58, 4), box(-9, 18, 73, 22), box(8, 30, 28, 48)), box(8, 30, 28, 48)
+    return cut(box(0, 6, 64, 58, 4), box(-9, 18, 73, 22), box(8, 30, 28, 48))
 
 
 def g_server():
     rows = union(*(box(0, y, 64, y + 16, 2) for y in (4, 24, 44)))
-    leds = [disc(52, y, 5) for y in (12, 32, 52)]
-    return cut(rows, *leds), leds[1]
+    return cut(rows, *(disc(52, y, 5) for y in (12, 32, 52)))
 
 
 AREAS = [
@@ -162,34 +165,29 @@ AREAS = [
 
 
 def glyph(make, x, y, scale, c):
-    shape, spot = make()
-    a = screen(shape, 0, 16, 0, 64, 4, 3, soft=(1, 2.2), step=.5)
-    b = screen(spot, 0, 16, 0, 64, 4, 3, soft=(1, 2.2), step=.5)
-    return (f'<g transform="translate({x} {y}) scale({scale})">'
-            f'<path d="{a}" fill="{c["ink"]}"/><path d="{b}" fill="{c["accent"]}"/></g>')
+    d = screen(make(), 0, 16, 0, 64, 4, 3, soft=(1, 2.2), step=.5)
+    return f'<path transform="translate({x} {y}) scale({scale})" d="{d}" fill="{c["ink"]}"/>'
 
 
 def areas(theme, narrow):
     c = THEMES[theme]
-    w, row = (308, 88) if narrow else (846, 100)
+    w, row = (308, 80) if narrow else (846, 92)
     css = (f"text{{font-family:{FONT};fill:{c['soft']};font-size:{14 if narrow else 17}px}}"
            f".t{{fill:{c['ink']};font-weight:600;font-size:{16 if narrow else 22}px}}")
     o = []
     for i, (title, stack, make) in enumerate(AREAS):
         y = i * row
-        if i:
-            o.append(f'<path d="M0 {y}.5H{w}" stroke="{c["rule"]}"/>')
         if narrow:
-            o.append(glyph(make, 0, y + 20, .75, c))
+            o.append(glyph(make, 0, y + 16, .75, c))
             lines = [", ".join(s.strip(",") for s in stack)] if len(stack) == 1 else stack
-            top = y + (42 if len(lines) == 1 else 32)
+            top = y + (36 if len(lines) == 1 else 27)
             o.append(f'<text class="t" x="66" y="{top}">{title}</text>')
             o += [f'<text x="66" y="{top + 21 + 19 * j}">{s}</text>' for j, s in enumerate(lines)]
         else:
-            o.append(glyph(make, 0, y + 18, 1, c))
-            o.append(f'<text class="t" x="98" y="{y + 58}">{title}</text>')
-            o.append(f'<text x="462" y="{y + 57}">{" ".join(stack)}</text>')
-    return svg(w, row * len(AREAS) - 14, "".join(o), css)
+            o.append(glyph(make, 0, y + 14, 1, c))
+            o.append(f'<text class="t" x="98" y="{y + 54}">{title}</text>')
+            o.append(f'<text x="462" y="{y + 53}">{" ".join(stack)}</text>')
+    return svg(w, row * len(AREAS) - 8, "".join(o), css)
 
 
 def main():
